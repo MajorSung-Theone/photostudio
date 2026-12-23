@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: macOS · Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-2f7cf6)](#platforms)
 [![MCP: 22 tools](https://img.shields.io/badge/MCP-22%20tools-8b5cf6)](MCP.md)
+[![CI](https://github.com/MajorSung-Theone/photostudio/actions/workflows/ci.yml/badge.svg)](https://github.com/MajorSung-Theone/photostudio/actions/workflows/ci.yml)
 
 PhotoStudio is a Photoshop-style desktop image editor built with **Electron + plain HTML / CSS / JavaScript**. It has a real layer engine (selections, brush, eraser, bucket, text, shapes, adjustments, history, PNG/JPG export, `.pstudio` projects) and exposes the same canvas operations through **22 MCP tools** so Doubao, Claude Desktop, Cursor, Codex or any stdio MCP client can open, edit and export local images in a conversation.
 

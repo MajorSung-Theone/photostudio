@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: macOS · Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-2f7cf6)](#platforms)
 [![MCP: 22 tools](https://img.shields.io/badge/MCP-22%20tools-8b5cf6)](MCP.md)
+[![CI](https://github.com/MajorSung-Theone/photostudio/actions/workflows/ci.yml/badge.svg)](https://github.com/MajorSung-Theone/photostudio/actions/workflows/ci.yml)
 
 PhotoStudio 是一个用 **Electron + 原生 HTML / CSS / JavaScript** 写的 Photoshop 风格图像编辑器：有真实的图层、选区、画笔、文字、形状、调整和历史记录；同时把同一套画布能力暴露成 **22 个 MCP 工具**，让豆包、Claude Desktop、Cursor、Codex 等 Agent 在对话里直接打开、编辑、导出本地图片。
 
