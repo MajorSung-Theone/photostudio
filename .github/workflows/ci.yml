@@ -32,8 +32,8 @@ jobs:
           node scripts/check-hygiene.mjs
 
   mcp-e2e:
-    name: MCP stdio E2E (macOS)
-    runs-on: macos-latest
+    name: MCP stdio E2E (Linux xvfb)
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -45,5 +45,7 @@ jobs:
       - name: Install dependencies
         working-directory: app
         run: npm ci
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: MCP stdio E2E (18 checks, no LLM)
-        run: node tests/e2e_mcp.mjs
+        run: xvfb-run -a -s "-screen 0 1440x900x24" node tests/e2e_mcp.mjs
