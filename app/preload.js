@@ -1,0 +1,33 @@
+'use strict';
+
+// Bridge between the sandboxed renderer and the main process. Nothing here touches the
+// network: AI requests are forwarded over IPC to main.js/ai-harness.js, which runs the
+// OpenAI Agents SDK against the local Magpie gateway. The gateway key never crosses this bridge.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('photoStudio', {
+  platform: process.platform,
+  getDemoImage: () => ipcRenderer.invoke('asset:demo'),
+  openFile: () => ipcRenderer.invoke('dialog:open-file'),
+  saveProject: (payload) => ipcRenderer.invoke('dialog:save-project', payload),
+  exportImage: (payload) => ipcRenderer.invoke('dialog:export-image', payload),
+  aiConfig: () => ipcRenderer.invoke('ai:config'),
+  aiListModels: () => ipcRenderer.invoke('ai:list-models'),
+  aiRun: (payload) => ipcRenderer.invoke('ai:run', payload),
+  aiAbort: (runId) => ipcRenderer.invoke('ai:abort', runId),
+  aiApprove: (payload) => ipcRenderer.invoke('ai:approve', payload),
+  aiToolResult: (payload) => ipcRenderer.invoke('ai:tool-result', payload),
+  aiSummarize: (payload) => ipcRenderer.invoke('ai:summarize', payload),
+  onAiEvent: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('ai:event', listener);
+    return () => ipcRenderer.removeListener('ai:event', listener);
+  },
+  onMenuCommand: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, command, payload) => callback(command, payload);
+    ipcRenderer.on('menu:command', listener);
+    return () => ipcRenderer.removeListener('menu:command', listener);
+  }
+});

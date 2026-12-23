@@ -1,0 +1,199 @@
+# PhotoStudio
+
+**A local-first, Chinese-first image editor that AI agents can actually drive.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Platform: macOS · Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-2f7cf6)](#platforms)
+[![MCP: 22 tools](https://img.shields.io/badge/MCP-22%20tools-8b5cf6)](MCP.md)
+
+PhotoStudio is a Photoshop-style desktop image editor built with **Electron + plain HTML / CSS / JavaScript**. It has a real layer engine (selections, brush, eraser, bucket, text, shapes, adjustments, history, PNG/JPG export, `.pstudio` projects) and exposes the same canvas operations through **22 MCP tools** so Doubao, Claude Desktop, Cursor, Codex or any stdio MCP client can open, edit and export local images in a conversation.
+
+> It is **not** a Photoshop replacement and **not** an image generator. It is a local-first image workbench designed to be operated by both humans and agents.
+
+![PhotoStudio main window](review/photoStudio_1440x900.png)
+
+## Highlights
+
+- **Real editing, not a one-shot image API.** Layers, selections, brush / eraser / bucket, text, rectangle / ellipse, six adjustments, 40-step history, PNG / JPG export and `.pstudio` projects.
+- **Agent-native.** `--mcp` starts a stdio MCP server with 22 `photo_*` tools that edit the real canvas; hidden window, no embedded model, no network.
+- **Chinese-first.** The UI, manual and most docs are in Chinese; this English README is for the international GitHub audience.
+- **Built-in AI assistant.** OpenAI Agents SDK harness + a local Magpie gateway: streaming, tool calls, approval for destructive edits, per-turn undo and context compaction.
+- **Ready-to-run builds.** macOS and Windows x64 packages, a 18-page Chinese manual, screenshots and repeatable verification scripts.
+
+## Two ways to use it
+
+### 1. Manual editing / built-in AI assistant
+
+Open the app → open a PNG / JPG / WebP → edit with the left toolbar or the AI assistant → export.
+
+- Manual editing needs no network and no model.
+- The built-in AI assistant needs a local **Magpie** gateway (default `127.0.0.1:3425`, default model `auto/glm-5.2`). It sends the current canvas screenshot and calls PhotoStudio tools.
+- See [AI_HARNESS.md](AI_HARNESS.md) and the Chinese [user manual](USER_MANUAL.html).
+
+### 2. Use from Doubao / Claude / Cursor / Codex via MCP
+
+```bash
+# macOS (packaged)
+./PhotoStudio.app/Contents/MacOS/PhotoStudio --mcp
+
+# Windows (unzipped)
+C:\PhotoStudio\PhotoStudio-win-x64\PhotoStudio.exe --mcp
+
+# From source
+cd app && npm run mcp
+```
+
+In a stdio MCP client set the command to the absolute PhotoStudio path and the argument to `--mcp`:
+
+```json
+{
+  "mcpServers": {
+    "photostudio": {
+      "command": "C:\\PhotoStudio\\PhotoStudio-win-x64\\PhotoStudio.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+For Doubao setup see [DOUBAO_MCP_GUIDE.md](DOUBAO_MCP_GUIDE.md) (Chinese). Protocol, tool list and return shapes are in [MCP.md](MCP.md).
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| Layers | new / duplicate / delete / rename, visibility, opacity, 16 blend modes, reorder |
+| Selections | rectangle / ellipse / lasso, new/add/subtract/intersect, feather, anti-alias, invert, clear selected pixels, crop to selection |
+| Tools | move, marquee, lasso, crop, eyedropper, brush, eraser, bucket, text, rectangle/ellipse, hand, zoom |
+| Adjustments | brightness/contrast, hue/saturation, invert, desaturate, Gaussian blur, sharpen; active layer or all layers |
+| Text / shapes | editable text layers; rectangle / ellipse shape layers |
+| Files | open PNG/JPG/WebP; export PNG/JPG; save/open `.pstudio`; drag & drop |
+| History | up to 40 steps; click to jump; undo / redo; AI per-turn checkpoint |
+| Built-in AI | image / text attachments (max 6), red-box replacement, approvals, context compaction, step budget |
+| MCP | 22 `photo_*` tools: file, state, preview, export, adjustment, layers, text, shape, selection, crop, red-box detection/replacement, undo/redo |
+
+## Install / run
+
+### Download
+
+Prebuilt binaries live on the GitHub **Releases** page (this repo does not commit the 150–190 MB binaries):
+
+- macOS 13+ (Intel x64): `PhotoStudio-1.0.0-mac-x64.dmg` or `...zip`
+- Windows 10/11 x64: `PhotoStudio-1.0.0-win-x64.zip`
+
+> The Windows build is cross-built from macOS and **has not been tested on a real Windows machine yet**. The macOS build is ad-hoc signed; on first launch you may need right-click → Open.
+
+### From source
+
+Requires Node.js ≥22.12 and npm.
+
+```bash
+cd app
+npm ci
+npm start
+```
+
+> If your shell exports `ELECTRON_RUN_AS_NODE=1` globally, the postinstall step patches the Electron shim to drop it (see `app/scripts/patch-electron-env.js`). Otherwise Electron starts as plain Node.
+>
+> If `node_modules/electron/dist` is missing after `npm ci` (network or npm script policy), run `node node_modules/electron/install.js`; if GitHub is blocked, set `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` first.
+
+Package the macOS app:
+
+```bash
+cd app
+npm run package   # → app/dist/PhotoStudio.app
+```
+
+Windows packaging steps are described in [docs/PUBLISHING.md](docs/PUBLISHING.md).
+
+## Tests
+
+| Test | Result | What it covers |
+| --- | --- | --- |
+| In-app selftest (1440 / 1040) | **366 / 366** · **371 / 371** | Electron window, UI, canvas, tools, attachments, fake AI |
+| Packaged selftest | **366 / 366** | packaged macOS app |
+| QA E2E | **39 / 39** | open, layers, selection, adjustment, text, export, etc. |
+| Real Magpie AI E2E | **28 / 28** | needs local Magpie at `127.0.0.1:3425` |
+| Upload + red-box E2E | **16 / 16** | real Magpie; fully synthetic sample board + STARFALL replacement print |
+| AI offline path | **4 / 4** | graceful degradation when Magpie is unreachable |
+| MCP stdio E2E | **18 / 18** | no LLM; dev and packaged app |
+
+```bash
+# from repo root
+node tests/e2e_photostudio.mjs
+node tests/e2e_mcp.mjs
+node tests/e2e_ai_offline.mjs
+
+# needs Magpie running at 127.0.0.1:3425
+node tests/e2e_ai.mjs
+node tests/e2e_ai_upload.mjs
+
+# in-app selftest
+cd app && npm run selftest
+```
+
+Test fixtures are fully synthetic: the sample board has fictional names, prices and numbers; the replacement print is a synthetic STARFALL cover. More details: [tests/README.md](tests/README.md).
+
+## Repository layout
+
+```text
+app/                  Electron app
+  main.js             main process: window, IPC, file dialogs, --mcp
+  preload.js          contextBridge: window.photoStudio
+  index.html          UI (Chinese)
+  styles.css
+  js/engine.js        canvas / layers / selection / adjustments / history
+  js/app.js           UI events + 15 AI tools + MCP bridge
+  js/selftest.js      in-app selftest
+  ai-harness.js       OpenAI Agents SDK harness
+  mcp-server.js       MCP stdio JSON-RPC server
+  scripts/            macOS packaging / Electron env patch
+  assets/             app icon, demo nebula
+tests/                Playwright / Electron E2E + fixtures + results
+review/               README / manual screenshots
+USER_MANUAL.*         Chinese user manual (MD / HTML / PDF)
+MCP.md                MCP protocol, 22 tools, verification
+DOUBAO_MCP_GUIDE.md   Doubao local MCP setup
+AI_HARNESS.md         in-app AI assistant architecture
+AI_DESIGN.md / DESIGN.md
+docs/                 publishing and maintenance notes
+scripts/              repo check scripts
+```
+
+## Known limitations
+
+- Not a full Photoshop: no PSD, layer masks, channels, paths, Camera Raw or generative fill.
+- The AI assistant calls editing tools only; it cannot generate new imagery; max 20 tool calls per turn.
+- The Windows build is cross-built and not verified on Windows yet. macOS build is Intel x64 (Rosetta 2 on Apple Silicon).
+- MCP is stdio only; no HTTP/SSE; one workspace at a time.
+- Closing a tab / quitting does not prompt to save and there is no autosave.
+- Tests were run on macOS 13 with Electron 45.8.2. CI covers syntax and the MCP subset — see `.github/workflows/ci.yml`.
+
+## Security & privacy
+
+- The app makes no network calls by itself. Only the AI assistant sends prompts, document summaries, a canvas JPEG (toggleable) and uploaded attachments to the local Magpie gateway, which may route to a model provider.
+- MCP mode does not call a model or the network; it reads/writes only local paths passed to its tools. Only point it at trusted files.
+- No account, telemetry or cloud sync.
+- Report vulnerabilities privately — see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Issues and PRs are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first.  
+Good first tasks: Windows hardware verification, Linux build, more shapes/filters, English UI strings, docs, screenshots, MCP client adapters.
+
+## Docs
+
+- [User manual · HTML](USER_MANUAL.html) · [Markdown](USER_MANUAL.md) · [PDF](USER_MANUAL.pdf) (Chinese)
+- [MCP.md](MCP.md) — protocol, 22 tools, verification
+- [DOUBAO_MCP_GUIDE.md](DOUBAO_MCP_GUIDE.md) — Doubao Agent setup (Chinese)
+- [AI_HARNESS.md](AI_HARNESS.md) — OpenAI Agents SDK harness
+- [AI_DESIGN.md](AI_DESIGN.md) · [DESIGN.md](DESIGN.md)
+- [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
+- [docs/PUBLISHING.md](docs/PUBLISHING.md) — release and repo maintenance
+
+## License
+
+[MIT](LICENSE) © 2026 PhotoStudio contributors.
+
+PhotoStudio is an independent project, not affiliated with Adobe Inc. It contains no Adobe code, icons or screenshots. “Photoshop” is a trademark of Adobe Inc. and is used only to describe the UI style this project references.  
+Third-party components and the demo image source are listed in [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,526 @@
+'use strict';
+
+// Some shells and launchers export ELECTRON_RUN_AS_NODE=1 globally. The Electron binary then
+// starts as plain Node instead of as an app, so `electron . --screenshot out.png` would fail
+// before any of our code runs. Relaunch ourselves once with that variable removed and pass
+// through the child's exit code (works whether Electron was started via the npm shim or directly).
+if (process.env.ELECTRON_RUN_AS_NODE === '1' && !process.env.PHOTOSTUDIO_RELAUNCHED) {
+  const { spawn } = require('node:child_process');
+  const env = Object.assign({}, process.env, { PHOTOSTUDIO_RELAUNCHED: '1' });
+  delete env.ELECTRON_RUN_AS_NODE;
+  const child = spawn(process.execPath, process.argv.slice(1), { stdio: 'inherit', env });
+  const forward = (signal) => { try { child.kill(signal); } catch (_) { /* already gone */ } };
+  ['SIGINT', 'SIGTERM', 'SIGHUP'].forEach((sig) => process.on(sig, () => forward(sig)));
+  child.on('error', () => process.exit(1));
+  child.on('close', (code, signal) => process.exit(code == null ? (signal ? 1 : 0) : code));
+  return;
+}
+
+const { app, BrowserWindow, ipcMain, dialog, Menu, nativeTheme, session, screen } = require('electron');
+const { registerAiHarness } = require('./ai-harness');
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+
+function parseArgs(argv) {
+  const out = { screenshot: null, width: 1440, height: 900, sizeGiven: false, selftest: false, mcp: false };
+  const takeSize = (value) => {
+    const m = String(value || '').match(/^(\d+)\s*[xX,]\s*(\d+)$/);
+    if (!m) return;
+    out.width = Math.max(800, Math.min(3840, parseInt(m[1], 10)));
+    out.height = Math.max(500, Math.min(2400, parseInt(m[2], 10)));
+    out.sizeGiven = true;
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--screenshot') {
+      out.screenshot = argv[i + 1] || 'screenshot.png';
+      i++;
+    } else if (a.startsWith('--screenshot=')) {
+      out.screenshot = a.slice('--screenshot='.length) || 'screenshot.png';
+    } else if (a === '--size' || a === '--window-size') {
+      takeSize(argv[i + 1]);
+      i++;
+    } else if (a.startsWith('--size=')) {
+      takeSize(a.slice('--size='.length));
+    } else if (a.startsWith('--window-size=')) {
+      takeSize(a.slice('--window-size='.length));
+    } else if (a === '--selftest') {
+      out.selftest = true;
+    } else if (a === '--mcp') {
+      out.mcp = true;
+    }
+  }
+  if (process.env.PHOTOSTUDIO_SIZE) takeSize(process.env.PHOTOSTUDIO_SIZE);
+  return out;
+}
+
+const args = parseArgs(process.argv.slice(1));
+const isScreenshot = Boolean(args.screenshot);
+const isSelfTest = args.selftest;
+const isMcp = Boolean(args.mcp);
+
+if (isScreenshot) {
+  // Keep the captured window at 1x so the PNG matches the requested content size.
+  app.commandLine.appendSwitch('force-device-scale-factor', '1');
+}
+// A window that is covered or unfocused should keep painting for --screenshot.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+
+let mainWindow = null;
+let aiHarness = null;
+let captureStarted = false;
+const runtimeIssues = { console: [], network: [] };
+
+function sendCommand(id, payload) {
+  const win = BrowserWindow.getFocusedWindow() || mainWindow;
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('menu:command', id, payload || null);
+  }
+}
+
+function buildMenu() {
+  const cmd = (id) => (menuItem, browserWindow) => {
+    const win = browserWindow && !browserWindow.isDestroyed() ? browserWindow : mainWindow;
+    if (win && !win.isDestroyed()) win.webContents.send('menu:command', id);
+  };
+  const isMac = process.platform === 'darwin';
+  const template = [
+    ...(isMac ? [{
+      label: app.name || 'PhotoStudio',
+      submenu: [
+        { label: "关于 PhotoStudio", click: cmd('about') },
+        { type: 'separator' },
+        { role: 'services' },
+        { type: 'separator' },
+        { role: 'hide', label: "隐藏 PhotoStudio" },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit', label: "退出 PhotoStudio" }
+      ]
+    }] : []),
+    {
+      label: "文件",
+      submenu: [
+        { label: "新建…", accelerator: 'CmdOrCtrl+N', click: cmd('new-document') },
+        { label: "打开…", accelerator: 'CmdOrCtrl+O', click: cmd('open-image') },
+        { type: 'separator' },
+        { label: "保存项目", accelerator: 'CmdOrCtrl+S', click: cmd('save-project') },
+        { label: "另存项目…", accelerator: 'Shift+CmdOrCtrl+S', click: cmd('save-project-as') },
+        { type: 'separator' },
+        { label: "导出为 PNG…", accelerator: 'Shift+CmdOrCtrl+E', click: cmd('export-png') },
+        { label: "导出为 JPG…", click: cmd('export-jpg') },
+        { type: 'separator' },
+        { label: "关闭标签页", accelerator: 'CmdOrCtrl+W', click: cmd('close-document') },
+        ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit' }])
+      ]
+    },
+    {
+      label: "编辑",
+      submenu: [
+        { label: "撤销", accelerator: 'CmdOrCtrl+Z', click: cmd('undo') },
+        { label: "重做", accelerator: 'Shift+CmdOrCtrl+Z', click: cmd('redo') },
+        { type: 'separator' },
+        { label: "全选", accelerator: 'CmdOrCtrl+A', click: cmd('select-all') },
+        { label: "取消选择", accelerator: 'CmdOrCtrl+D', click: cmd('deselect') },
+        { label: "反选", accelerator: 'Shift+CmdOrCtrl+I', click: cmd('invert-selection') },
+        { type: 'separator' },
+        { label: "清除选中像素", accelerator: 'Delete', click: cmd('clear-selection') }
+      ]
+    },
+    {
+      label: "图像",
+      submenu: [
+        {
+          label: "调整",
+          submenu: [
+            { label: "亮度/对比度…", click: cmd('adjust-brightness') },
+            { label: "色相/饱和度…", click: cmd('adjust-hue') },
+            { type: 'separator' },
+            { label: "反相…", click: cmd('adjust-invert') },
+            { label: "黑白…", click: cmd('adjust-desaturate') },
+            { type: 'separator' },
+            { label: "高斯模糊…", click: cmd('adjust-blur') },
+            { label: "锐化…", click: cmd('adjust-sharpen') }
+          ]
+        },
+        { type: 'separator' },
+        { label: "裁剪到选区", click: cmd('crop-to-selection') },
+        { label: "裁掉透明边缘", click: cmd('trim-transparent') }
+      ]
+    },
+    {
+      label: "图层",
+      submenu: [
+        { label: "新建图层", accelerator: 'Shift+CmdOrCtrl+N', click: cmd('new-layer') },
+        { label: "复制图层", accelerator: 'CmdOrCtrl+J', click: cmd('duplicate-layer') },
+        { label: "删除图层", click: cmd('delete-layer') },
+        { type: 'separator' },
+        { label: "上移一层", accelerator: 'CmdOrCtrl+]', click: cmd('layer-up') },
+        { label: "下移一层", accelerator: 'CmdOrCtrl+[', click: cmd('layer-down') },
+        { type: 'separator' },
+        { label: "重命名图层", click: cmd('rename-layer') }
+      ]
+    },
+    {
+      label: "选择",
+      submenu: [
+        { label: "全部", accelerator: 'CmdOrCtrl+A', click: cmd('select-all') },
+        { label: "取消选择", accelerator: 'CmdOrCtrl+D', click: cmd('deselect') },
+        { label: "反选", accelerator: 'Shift+CmdOrCtrl+I', click: cmd('invert-selection') }
+      ]
+    },
+    {
+      label: "滤镜",
+      submenu: [
+        { label: "高斯模糊…", click: cmd('adjust-blur') },
+        { label: "锐化…", click: cmd('adjust-sharpen') },
+        { type: 'separator' },
+        { label: "滤镜库…", click: cmd('demo-filter-gallery') },
+        { label: "神经网络滤镜…", click: cmd('demo-neural-filters') }
+      ]
+    },
+    {
+      label: 'AI',
+      submenu: [
+        { label: "AI 助手", click: cmd('ai-toggle') },
+        { label: "新对话", click: cmd('ai-new-chat') }
+      ]
+    },
+    {
+      label: "视图",
+      submenu: [
+        { label: "适合屏幕", accelerator: 'CmdOrCtrl+0', click: cmd('view-fit') },
+        { label: '100%', accelerator: 'CmdOrCtrl+1', click: cmd('view-100') },
+        { label: "放大", accelerator: 'CmdOrCtrl+=', click: cmd('zoom-in') },
+        { label: "缩小", accelerator: 'CmdOrCtrl+-', click: cmd('zoom-out') },
+        { type: 'separator' },
+        { label: "隐藏 / 显示面板", click: cmd('toggle-panels') }
+      ]
+    },
+    {
+      label: "窗口",
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        ...(isMac ? [{ type: 'separator' }, { role: 'front' }] : [{ role: 'close' }])
+      ]
+    },
+    {
+      label: "帮助",
+      submenu: [
+        { label: "键盘快捷键", click: cmd('shortcuts') },
+        { label: "关于 PhotoStudio", click: cmd('about') }
+      ]
+    }
+  ];
+  return Menu.buildFromTemplate(template);
+}
+
+function registerIpc() {
+  ipcMain.handle('asset:demo', async () => {
+    const file = path.join(__dirname, 'assets', 'demo-nebula.jpg');
+    const buf = await fsp.readFile(file);
+    return 'data:image/jpeg;base64,' + buf.toString('base64');
+  });
+
+  ipcMain.handle('dialog:open-file', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    const result = await dialog.showOpenDialog(win, {
+      title: "打开图片或 PhotoStudio 项目",
+      buttonLabel: "打开",
+      properties: ['openFile'],
+      filters: [
+        { name: "图片与 PhotoStudio 项目", extensions: ['png', 'jpg', 'jpeg', 'webp', 'pstudio'] },
+        { name: "图片", extensions: ['png', 'jpg', 'jpeg', 'webp'] },
+        { name: "PhotoStudio 项目", extensions: ['pstudio'] }
+      ]
+    });
+    if (result.canceled || !result.filePaths.length) return { canceled: true };
+    const filePath = result.filePaths[0];
+    const name = path.basename(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    try {
+      if (ext === '.pstudio') {
+        const text = await fsp.readFile(filePath, 'utf8');
+        return { canceled: false, filePath, name, kind: 'project', text };
+      }
+      const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+      const buf = await fsp.readFile(filePath);
+      return { canceled: false, filePath, name, kind: 'image', dataUrl: `data:${mime};base64,${buf.toString('base64')}` };
+    } catch (err) {
+      return { canceled: false, error: err && err.message ? err.message : "无法读取文件。" };
+    }
+  });
+
+  ipcMain.handle('dialog:save-project', async (event, payload) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    const json = String(payload && payload.json ? payload.json : '');
+    let filePath = payload && payload.filePath ? payload.filePath : null;
+    if (!filePath) {
+      const defaultName = payload && payload.defaultName ? payload.defaultName : 'untitled.pstudio';
+      const result = await dialog.showSaveDialog(win, {
+        title: "保存 PhotoStudio 项目",
+        buttonLabel: "保存",
+        defaultPath: path.join(app.getPath('documents'), defaultName),
+        filters: [{ name: "PhotoStudio 项目", extensions: ['pstudio'] }]
+      });
+      if (result.canceled || !result.filePath) return { canceled: true };
+      filePath = result.filePath;
+    }
+    if (path.extname(filePath).toLowerCase() !== '.pstudio') filePath += '.pstudio';
+    try {
+      await fsp.writeFile(filePath, json, 'utf8');
+      return { canceled: false, filePath, name: path.basename(filePath) };
+    } catch (err) {
+      return { canceled: false, error: err && err.message ? err.message : "无法保存项目。" };
+    }
+  });
+
+  ipcMain.handle('dialog:export-image', async (event, payload) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    const format = payload && payload.format === 'jpeg' ? 'jpeg' : 'png';
+    const ext = format === 'jpeg' ? 'jpg' : 'png';
+    // Optional explicit path (used by the automated self-test); the UI always shows the dialog.
+    let filePath = payload && payload.filePath ? String(payload.filePath) : null;
+    if (!filePath) {
+      const result = await dialog.showSaveDialog(win, {
+        title: format === 'jpeg' ? "导出为 JPG" : "导出为 PNG",
+        buttonLabel: "导出",
+        defaultPath: path.join(app.getPath('documents'), (payload && payload.defaultName) || `photostudio-export.${ext}`),
+        filters: [format === 'jpeg'
+          ? { name: "JPEG 图片", extensions: ['jpg', 'jpeg'] }
+          : { name: "PNG 图片", extensions: ['png'] }]
+      });
+      if (result.canceled || !result.filePath) return { canceled: true };
+      filePath = result.filePath;
+    }
+    const curExt = path.extname(filePath).toLowerCase();
+    const okExt = format === 'jpeg' ? ['.jpg', '.jpeg'] : ['.png'];
+    if (!okExt.includes(curExt)) filePath += '.' + ext;
+    try {
+      const dataUrl = String(payload && payload.dataUrl ? payload.dataUrl : '');
+      const comma = dataUrl.indexOf(',');
+      if (comma < 0) throw new Error("图片数据无效。");
+      const buf = Buffer.from(dataUrl.slice(comma + 1), 'base64');
+      await fsp.writeFile(filePath, buf);
+      return { canceled: false, filePath, name: path.basename(filePath) };
+    } catch (err) {
+      return { canceled: false, error: err && err.message ? err.message : "无法导出图片。" };
+    }
+  });
+}
+
+/* AI harness (OpenAI Agents SDK) lives in ai-harness.js and is registered in app.whenReady(). */
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForRendererReady(win, timeoutMs) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (win.isDestroyed()) return false;
+    try {
+      const ready = await win.webContents.executeJavaScript('window.__photoStudioReady === true', true);
+      if (ready) return true;
+    } catch (_) {
+      // The page may still be loading.
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
+async function captureAndExit(win, outPath) {
+  try {
+    await waitForRendererReady(win, 8000);
+    // Let fonts, the demo image and the first composited frame settle.
+    await sleep(2000);
+    let png = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const image = await win.webContents.capturePage();
+      if (image && !image.isEmpty()) {
+        // capturePage can return Retina (2x) pixels; normalize to the requested CSS size
+        // so screenshots are directly comparable (1440x900, 1040x615, ...).
+        const size = image.getSize();
+        const normalized = (size.width !== args.width || size.height !== args.height) && size.width >= args.width && size.height >= args.height
+          ? image.resize({ width: args.width, height: args.height, quality: 'best' })
+          : image;
+        png = normalized.toPNG();
+        if (png && png.length > 1000) break;
+      }
+      await sleep(500);
+    }
+    if (!png) throw new Error('capturePage returned an empty image.');
+    const resolved = path.resolve(outPath);
+    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    fs.writeFileSync(resolved, png);
+    process.stdout.write(`PhotoStudio screenshot saved: ${resolved} (${png.length} bytes)\n`);
+    if (runtimeIssues.console.length) {
+      process.stderr.write('Renderer console issues: ' + JSON.stringify(runtimeIssues.console.slice(0, 10)) + '\n');
+    }
+    app.exit(0);
+  } catch (err) {
+    process.stderr.write(`PhotoStudio screenshot failed: ${err && err.stack ? err.stack : err}\n`);
+    app.exit(1);
+  }
+}
+
+async function runSelfTest(win) {
+  try {
+    await waitForRendererReady(win, 8000);
+    await sleep(600);
+    // Dev runs keep their artefacts in app/shots; a packaged bundle writes to a temp folder.
+    const artifactsDir = app.isPackaged ? path.join(os.tmpdir(), 'photostudio-selftest') : path.join(__dirname, 'shots');
+    try { fs.mkdirSync(artifactsDir, { recursive: true }); } catch (_) { /* ignore */ }
+    await win.webContents.executeJavaScript(`window.__photoStudioArtifactsDir = ${JSON.stringify(artifactsDir)};`, true);
+    const result = await win.webContents.executeJavaScript('window.__photoStudioSelfTest ? window.__photoStudioSelfTest() : Promise.resolve({ok:false, error:"no selftest hook"})', true) || { ok: false };
+    // Give late async work (toasts, image decodes) a moment to report console issues.
+    await sleep(300);
+    const artifacts = [];
+    for (const p of (Array.isArray(result.artifacts) ? result.artifacts : [])) {
+      try {
+        const st = fs.statSync(p);
+        artifacts.push({ path: p, size: st.size, ok: st.size > 100 });
+      } catch (err) {
+        artifacts.push({ path: p, ok: false, error: String(err && err.message || err) });
+      }
+    }
+    const consoleErrors = runtimeIssues.console.filter((i) => i.level === 'error');
+    result.runtime = {
+      consoleIssues: runtimeIssues.console.slice(0, 20),
+      consoleErrors: consoleErrors.slice(0, 20),
+      networkRequests: runtimeIssues.network.slice(0, 20),
+      artifacts
+    };
+    result.ok = Boolean(result.ok) && consoleErrors.length === 0 && runtimeIssues.network.length === 0 && artifacts.every((a) => a.ok);
+    process.stdout.write('PHOTOSTUDIO_SELFTEST ' + JSON.stringify(result) + '\n');
+    app.exit(result.ok ? 0 : 1);
+  } catch (err) {
+    process.stderr.write(`PhotoStudio selftest failed: ${err && err.stack ? err.stack : err}\n`);
+    app.exit(1);
+  }
+}
+
+function createWindow() {
+  // A normal launch must fit inside the display work area (this Mac is 1440×900, work area 1440×818).
+  // --screenshot / --selftest keep the requested content size even when it is taller than the screen.
+  const normal = !isScreenshot && !isSelfTest && !isMcp;
+  const wa = screen.getPrimaryDisplay().workArea;
+  const titleBarH = 28; // default macOS title bar above the content
+  const width = normal ? Math.min(args.width, wa.width) : args.width;
+  const height = normal ? Math.min(args.height, wa.height - titleBarH) : args.height;
+  const minWidth = args.sizeGiven ? 800 : Math.min(1100, width);
+  const minHeight = args.sizeGiven ? 500 : Math.min(700, height);
+  const win = new BrowserWindow({
+    width,
+    height,
+    minWidth,
+    minHeight,
+    useContentSize: true,
+    center: normal,
+    // Allow the requested capture size even on smaller displays (e.g. 1440x900 on a 1440x900 desktop).
+    enableLargerThanScreen: !normal,
+    show: false,
+    skipTaskbar: isMcp,
+    focusable: !isScreenshot,
+    backgroundColor: '#1e1e1e',
+    title: 'PhotoStudio',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+      spellcheck: false,
+      webSecurity: true
+    }
+  });
+  mainWindow = win;
+
+  win.once('ready-to-show', () => {
+    if (win.isDestroyed()) return;
+    if (isMcp) return;
+    if (isScreenshot) {
+      win.showInactive();
+    } else {
+      if (normal) win.center();
+      win.show();
+    }
+  });
+
+  win.webContents.on('did-finish-load', () => {
+    if (isScreenshot && !captureStarted) {
+      captureStarted = true;
+      captureAndExit(win, args.screenshot);
+    } else if (isSelfTest && !captureStarted) {
+      captureStarted = true;
+      runSelfTest(win);
+    }
+  });
+
+  // Single-parameter listener: Electron 45 passes a details object (the legacy positional
+  // arguments are deprecated and print a notice to stderr).
+  win.webContents.on('console-message', (event) => {
+    const lvl = event.level;
+    const isProblem = lvl === 'error' || lvl === 'warning';
+    if (isProblem) runtimeIssues.console.push({ level: String(lvl), message: String(event.message), source: String(event.sourceId || ''), line: event.lineNumber });
+  });
+
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file://')) event.preventDefault();
+  });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  win.on('closed', () => {
+    if (aiHarness) aiHarness.abortAll();
+    if (mainWindow === win) mainWindow = null;
+  });
+
+  win.loadFile(path.join(__dirname, 'index.html'));
+  return win;
+}
+
+app.whenReady().then(() => {
+  nativeTheme.themeSource = 'dark';
+  app.setName('PhotoStudio');
+  if ((isScreenshot || isMcp) && app.dock) {
+    try { app.dock.hide(); } catch (_) { /* dock may be unavailable */ }
+  }
+  // Record any external network attempt (the app itself never makes one).
+  try {
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+      if (/^(https?|wss?):\/\//i.test(details.url)) runtimeIssues.network.push(details.url);
+      callback({});
+    });
+  } catch (_) { /* ignore */ }
+  registerIpc();
+  aiHarness = registerAiHarness({
+    ipcMain,
+    getWindow: () => mainWindow,
+    windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender)
+  });
+  Menu.setApplicationMenu(buildMenu());
+  createWindow();
+  if (isMcp) {
+    try {
+      const { startMcpServer } = require('./mcp-server');
+      startMcpServer({ app, window: mainWindow });
+    } catch (err) {
+      process.stderr.write('PhotoStudio MCP failed to start: ' + (err && err.stack ? err.stack : err) + '\n');
+      app.exit(1);
+    }
+  }
+  app.on('activate', () => {
+    if (!isMcp && BrowserWindow.getAllWindows().length === 0 && !isScreenshot && !isSelfTest) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin' || isScreenshot || isSelfTest || isMcp) app.quit();
+});

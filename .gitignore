@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+app/node_modules/
+
+# build outputs and packaged apps
+dist/
+app/dist/
+*.app/
+*.dmg
+*.zip
+*.asar
+
+# local screenshots / logs / machine artifacts
+app/shots/
+*.log
+*.jsonl
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.env
+.env.*
+.vscode/
+.idea/
+coverage/
+
+# local electron caches
+.cache/

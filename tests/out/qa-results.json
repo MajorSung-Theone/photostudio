@@ -1,0 +1,207 @@
+{
+  "at": "2026-12-23T12:24:51.482Z",
+  "passed": 39,
+  "failed": 0,
+  "total": 39,
+  "checks": [
+    {
+      "name": "startup: one demo document",
+      "ok": true,
+      "detail": "{\"docs\":1,\"name\":\"星云演示\",\"w\":1600,\"h\":1000,\"zoom\":0.646,\"layers\":[{\"name\":\"背景\",\"type\":\"image\",\"opacity\":100,\"blend\":\"normal\"},{\"name\":\"辉光\",\"type\":\"effect\",\"opacity\":72,\"blend\":\"screen\"}],\"scrollW\":1436,\"scrollH\":790,\"innerW\":1436,\"innerH\":790,\"testids\":[\"open-image\",\"export-png\",\"doc-tab\",\"new-document\",\"tool-move\",\"tool-marquee-rect\",\"tool-marquee-ellipse\",\"tool-lasso\",\"tool-crop\",\"tool-eyedropper\",\"tool-brush\",\"tool-eraser\",\"tool-bucket\",\"tool-text\",\"tool-shape-rect\",\"tool-shape-ellipse\",\"tool-"
+    },
+    {
+      "name": "startup: demo has Background + Glow",
+      "ok": true,
+      "detail": "[{\"name\":\"背景\",\"type\":\"image\",\"opacity\":100,\"blend\":\"normal\"},{\"name\":\"辉光\",\"type\":\"effect\",\"opacity\":72,\"blend\":\"screen\"}]"
+    },
+    {
+      "name": "startup: no scroll overflow at normal 1440-wide window",
+      "ok": true,
+      "detail": "[1436,790,1436,790]"
+    },
+    {
+      "name": "startup: all required data-testids present",
+      "ok": true,
+      "detail": "missing: "
+    },
+    {
+      "name": "startup: every button has an accessible name",
+      "ok": true,
+      "detail": "146/146"
+    },
+    {
+      "name": "new-document: dialog opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "new-document: 900×600 document with one white layer",
+      "ok": true,
+      "detail": "{\"name\":\"QA Canvas\",\"w\":900,\"h\":600,\"layers\":1,\"docs\":2,\"zoom\":1.0767}"
+    },
+    {
+      "name": "new-document: dialog closed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "brush: red stroke lands on canvas",
+      "ok": true,
+      "detail": "{\"hist\":[\"新建文档\",\"画笔\"],\"idx\":1,\"mid\":[255,0,0,255],\"corner\":[255,255,255,255],\"active\":\"背景\"}"
+    },
+    {
+      "name": "brush: history entry recorded",
+      "ok": true,
+      "detail": "[\"新建文档\",\"画笔\"]"
+    },
+    {
+      "name": "undo: Meta+Z restores white pixel",
+      "ok": true,
+      "detail": "{\"idx\":0,\"px\":[255,255,255,255]}"
+    },
+    {
+      "name": "redo: Shift+Meta+Z restores stroke",
+      "ok": true,
+      "detail": "{\"idx\":1,\"px\":[255,0,0,255]}"
+    },
+    {
+      "name": "layers: add creates a new active layer",
+      "ok": true,
+      "detail": "{\"n\":2,\"active\":\"图层 1\"}"
+    },
+    {
+      "name": "layers: duplicate makes a copy",
+      "ok": true,
+      "detail": "{\"n\":3,\"active\":\"图层 1 副本\"}"
+    },
+    {
+      "name": "layers: delete removes active layer",
+      "ok": true,
+      "detail": "{\"n\":2,\"active\":\"图层 1\"}"
+    },
+    {
+      "name": "layers: opacity slider and blend select update state",
+      "ok": true,
+      "detail": "{\"opacity\":40,\"blend\":\"multiply\"}"
+    },
+    {
+      "name": "layers: eye toggle hides layer",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "selection: marquee sets selection and shows marching ants",
+      "ok": true,
+      "detail": "{\"has\":true,\"overlayHidden\":false,\"sel\":{}}"
+    },
+    {
+      "name": "selection: Meta+D deselects",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "text: canvas click opens text dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "text: adds editable text layer",
+      "ok": true,
+      "detail": "{\"layers\":3,\"type\":\"text\",\"text\":\"Hello QA\",\"name\":\"Hello QA\"}"
+    },
+    {
+      "name": "adjust: brightness dialog opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "adjust: apply records history and closes dialog",
+      "ok": true,
+      "detail": "{\"last\":\"亮度/对比度\",\"hist\":12,\"hidden\":true}"
+    },
+    {
+      "name": "prompt: prompt popover opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "prompt: local rule applies and records history",
+      "ok": true,
+      "detail": "{\"last\":\"文字指令：亮度 +25\",\"hidden\":true,\"toast\":\"已在本机应用“Hello QA”：亮度 +25\"}"
+    },
+    {
+      "name": "zoom: plus key zooms in",
+      "ok": true,
+      "detail": "1.0767 -> 1.25"
+    },
+    {
+      "name": "zoom: minus key zooms back out",
+      "ok": true,
+      "detail": "1.25 -> 1"
+    },
+    {
+      "name": "zoom: status text reflects zoom",
+      "ok": true,
+      "detail": "100%"
+    },
+    {
+      "name": "export: PNG saved at document size 900×600",
+      "ok": true,
+      "detail": "900x600 exists=true"
+    },
+    {
+      "name": "export: JPG saved",
+      "ok": true,
+      "detail": "size=13557"
+    },
+    {
+      "name": "save: .pstudio written with 3 layers",
+      "ok": true,
+      "detail": "exists=true layers=3"
+    },
+    {
+      "name": "open: .pstudio reopens as a new document",
+      "ok": true,
+      "detail": "{\"docs\":3,\"name\":\"QA Canvas\",\"w\":900,\"h\":600,\"layers\":3}"
+    },
+    {
+      "name": "compact: 1040×615 switches to rail layout with no overflow",
+      "ok": true,
+      "detail": "{\"compact\":true,\"inner\":[1040,615],\"scroll\":[1040,615],\"rail\":103,\"railVisible\":true}"
+    },
+    {
+      "name": "compact: Layers rail opens a usable drawer",
+      "ok": true,
+      "detail": "{\"open\":true,\"visible\":true,\"h\":436}"
+    },
+    {
+      "name": "compact: Escape closes the drawer",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "global: no external network requests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "global: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "global: no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "global: visible buttons have accessible names",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "networkRequests": [],
+  "tmpDir": "<tmp>"
+}

@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-23T04:57:03.248Z",
+  "passed": 4,
+  "failed": 0,
+  "total": 4,
+  "checks": [
+    {
+      "name": "unreachable gateway shows Magpie offline",
+      "ok": true,
+      "detail": "{\"status\":\"offline\",\"label\":\"Magpie 未连接\",\"bannerHidden\":false,\"msg\":\"Magpie 网关未连接（127.0.0.1:9）— 请确认 magpie gateway 在跑\",\"inputDisabled\":false}"
+    },
+    {
+      "name": "offline banner is visible with a helpful message",
+      "ok": true,
+      "detail": "Magpie 网关未连接（127.0.0.1:9）— 请确认 magpie gateway 在跑"
+    },
+    {
+      "name": "composer stays usable while offline",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline send shows an error message and returns idle",
+      "ok": true,
+      "detail": "{\"running\":false,\"errText\":\"Magpie 网关未连接（127.0.0.1:9）— 请确认 magpie gateway 在跑重试\",\"errCount\":1}"
+    }
+  ]
+}

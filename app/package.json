@@ -1,0 +1,36 @@
+{
+  "name": "photostudio",
+  "productName": "PhotoStudio",
+  "version": "1.0.0",
+  "description": "PhotoStudio — a local, offline, Chinese-first Photoshop-style image editor for macOS and Windows, with a 22-tool MCP server for AI agents.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/patch-electron-env.js",
+    "start": "electron .",
+    "build": "node --check main.js && node --check ai-harness.js && node --check mcp-server.js && node --check preload.js && node --check js/engine.js && node --check js/app.js && node --check js/selftest.js && node --check scripts/patch-electron-env.js",
+    "screenshot": "electron . --screenshot shots/now.png",
+    "selftest": "electron . --selftest",
+    "package": "bash scripts/package-mac.sh",
+    "mcp": "electron . --mcp",
+    "test": "node ../tests/e2e_mcp.mjs",
+    "test:selftest": "electron . --selftest",
+    "test:offline": "node ../tests/e2e_ai_offline.mjs",
+    "test:ai": "node ../tests/e2e_ai.mjs",
+    "test:ai-upload": "node ../tests/e2e_ai_upload.mjs",
+    "test:e2e": "node ../tests/e2e_photostudio.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "playwright": "^1.49.1"
+  },
+  "dependencies": {
+    "@openai/agents": "0.25.0",
+    "zod": "4.6.7"
+  },
+  "license": "MIT",
+  "author": "PhotoStudio contributors",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

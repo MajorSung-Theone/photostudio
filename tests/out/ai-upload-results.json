@@ -1,0 +1,88 @@
+{
+  "at": "2026-12-23T12:34:12.143Z",
+  "passed": 16,
+  "failed": 0,
+  "total": 16,
+  "checks": [
+    {
+      "name": "sample board screenshot opens as the active 1333×604 document",
+      "ok": true,
+      "detail": "{\"name\":\"样例看板\",\"w\":1333,\"h\":604,\"layers\":1,\"histIndex\":0}"
+    },
+    {
+      "name": "Agent panel connects and exposes the upload control",
+      "ok": true,
+      "detail": "{\"status\":\"connected\",\"model\":\"auto/glm-5.2\",\"upload\":true,\"fileInput\":true}"
+    },
+    {
+      "name": "red-box detector finds both annotated thumbnails in the supplied screenshot",
+      "ok": true,
+      "detail": "[{\"x\":72,\"y\":259,\"w\":69,\"h\":69},{\"x\":484,\"y\":259,\"w\":41,\"h\":41}]"
+    },
+    {
+      "name": "uploaded replacement image appears in the pending attachment tray",
+      "ok": true,
+      "detail": "{\"kind\":\"image\",\"name\":\"sample_replacement.png\",\"w\":269,\"h\":260,\"chip\":1,\"img\":true,\"hidden\":false}"
+    },
+    {
+      "name": "agent called replace_red_boxes_with_image successfully (find_red_boxes is optional)",
+      "ok": true,
+      "detail": "[{\"tool\":\"replace_red_boxes_with_image\",\"ok\":\"true\",\"status\":\"done\"}]"
+    },
+    {
+      "name": "agent adds one replacement layer and records the AI history step",
+      "ok": true,
+      "detail": "{\"layers\":[\"背景\",\"替换后的图片\"],\"hist\":[\"打开图片\",\"AI: 替换红框图片\"],\"histIndex\":1}"
+    },
+    {
+      "name": "both red annotation borders are removed",
+      "ok": true,
+      "detail": "{\"before\":2856,\"after\":0}"
+    },
+    {
+      "name": "both inner thumbnails are replaced while everything outside the red boxes is untouched",
+      "ok": true,
+      "detail": "{\"innerDiff\":6442,\"outsideDiff\":0}"
+    },
+    {
+      "name": "document dimensions stay 1333×604",
+      "ok": true,
+      "detail": "1333×604"
+    },
+    {
+      "name": "chat shows the uploaded image card and clears the pending tray",
+      "ok": true,
+      "detail": "{\"ua\":1,\"cards\":1,\"pending\":0}"
+    },
+    {
+      "name": "assistant replies in Chinese and mentions the replacement",
+      "ok": true,
+      "detail": "我会把这两个红框里的图片都替换成你上传的图片。已完成：两个红框内的图片均已替换为你上传的 sample_replacement.png，红框边框也已去除。\n\n- 红框 1（Starlight print 行）：内图区域约 69×69 px\n- 红框 2（Mini print 行）：内图区域约 41×41 px\n\n两张图都以 cover 模式居中裁剪放入内框，文字和要求均保持原样。"
+    },
+    {
+      "name": "session persists the uploaded attachment metadata",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "status returns idle and context reflects the new layer",
+      "ok": true,
+      "detail": "Magpie 127.0.0.1:3425 · 本地网关 | 样例看板 · 1333×604 · 替换后的图片 · 截图"
+    },
+    {
+      "name": "Undo this turn is offered after the replacement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo this turn restores the original screenshot and removes the replacement layer",
+      "ok": true,
+      "detail": "{\"layers\":1,\"histIndex\":0,\"undo\":false}"
+    },
+    {
+      "name": "no console or page errors during the scenario",
+      "ok": true,
+      "detail": "[[],[]]"
+    }
+  ]
+}

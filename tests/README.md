@@ -1,0 +1,80 @@
+# PhotoStudio 测试说明
+
+所有测试都直接启动 Electron 窗口（Playwright `_electron`），不是浏览器模拟。  
+在仓库根目录运行；先 `cd app && npm ci` 安装依赖（包括 Playwright 和 Electron）。
+
+## 1. 原功能 E2E — 39 / 39 通过
+
+```bash
+node tests/e2e_photostudio.mjs
+```
+
+结果：[out/qa-results.json](out/qa-results.json)。覆盖：启动 demo / 必需 data-testid / 无横向溢出；新建 900×600 文档；画笔 + 撤销 + 重做；图层增删复制、不透明度、混合模式、眼睛显隐；矩形选区 + marching ants；文字层；亮度/对比度调整；文字编辑；缩放；PNG/JPG 导出；.pstudio 保存与重开；1040×615 紧凑布局 + Layers 抽屉 + Esc 关闭；无外网、无 pageerror、无 console error；可见按钮均有可访问名称。
+
+## 2. 真实 Magpie AI E2E — 28 / 28 通过
+
+需要本机 Magpie 网关在 `127.0.0.1:3425` 运行（默认模型 `auto/glm-5.2`）。
+
+```bash
+node tests/e2e_ai.mjs
+```
+
+结果：[out/ai-e2e-results.json](out/ai-e2e-results.json)。实际启动 Electron → 点右侧 Agent tab → 从 127.0.0.1:3425 读取模型 → 默认 auto/glm-5.2 → 发送 “Brighten the image by about 25 and add a large centered title 'AURORA' near the top in white” → 看到 streaming 文字 → 模型调用两个工具（apply_adjustment + add_text）→ 像素与图层真实改变、AURORA 中心 799.975、History 两步 → 工具活动、Undo checkpoint、Run settings、Full screen chat、New chat / History → Undo this turn 整轮回退 → 新对话真实 `delete_layer` 审批（Allow）→ 1040×615 drawer 适配；0 console error，渲染层 0 HTTP(S) 请求。
+
+截图：[out/ai_panel_initial.png](out/ai_panel_initial.png) · [out/ai_panel_after_edit.png](out/ai_panel_after_edit.png) · [out/ai_approval_modal.png](out/ai_approval_modal.png) · [out/ai_panel_1040.png](out/ai_panel_1040.png)。
+
+## 3. 上传 + 红框换图 E2E — 16 / 16 通过
+
+需要本机 Magpie 网关。
+
+```bash
+node tests/e2e_ai_upload.mjs
+```
+
+结果：[out/ai-upload-results.json](out/ai-upload-results.json)。场景使用**全新合成样例**：[fixtures/sample_board_red_boxes.png](fixtures/sample_board_red_boxes.png)（1333×604，2 个红框）与 [fixtures/sample_replacement.png](fixtures/sample_replacement.png)（269×260，STARFALL 替换图）。脚本打开截图 → 点右侧 AI 助手 → 用 `setInputFiles` 上传替换图（待发送 tray 出现缩略图）→ 发送“把红框中的图片替换为我上传的这张图片。” → 真实 auto/glm-5.2 调 `replace_red_boxes_with_image`（可先调 `find_red_boxes` 看坐标）→ 两处 inner（69×69 / 41×41）替换、红框 ring 的红色像素从 >500 到 0、框外像素 0 变化、尺寸不变、消息附件卡片、Undo 本轮恢复原图、无 console/page error。
+
+截图：[out/ai_upload_ready.png](out/ai_upload_ready.png) · [out/ai_upload_after_replace.png](out/ai_upload_after_replace.png) · [out/ai_upload_after_replace_document.png](out/ai_upload_after_replace_document.png)。
+
+## 4. MCP stdio E2E — 18 / 18 通过
+
+```bash
+node tests/e2e_mcp.mjs
+```
+
+真实 Electron 子进程 `electron . --mcp`：stdin/stdout newline-delimited JSON-RPC：initialize → tools/list（22 个工具）→ photo_open_image（1333×604 合成样例看板）→ get_document_state → get_preview（MCP image content + preview_path）→ find_red_boxes → replace_red_boxes_with_image(image_path) → 预览变化 → export PNG 1333×604 → undo/redo → apply_adjustment（黑白）→ 打开第二个文档/list/select → 缺失文件/未知工具错误 → stdin 关闭后 exit 0。结果：[out/mcp-results.json](out/mcp-results.json)；打包版：[out/mcp-results-packaged.json](out/mcp-results-packaged.json)。截图：[out/mcp_preview_before.jpg](out/mcp_preview_before.jpg) · [out/mcp_preview_after.jpg](out/mcp_preview_after.jpg) · [out/mcp_export_after.png](out/mcp_export_after.png)。
+
+打包版复测（macOS）：
+
+```bash
+PHOTOSTUDIO_MCP_EXE="$PWD/PhotoStudio.app/Contents/MacOS/PhotoStudio" \
+PHOTOSTUDIO_MCP_RESULT="$PWD/tests/out/mcp-results-packaged.json" \
+node tests/e2e_mcp.mjs
+```
+
+## 5. AI 离线 / 错误路径 — 4 / 4 通过
+
+```bash
+node tests/e2e_ai_offline.mjs
+```
+
+用 `PHOTOSTUDIO_AI_BASE_URL=http://127.0.0.1:9/v1` 启动：面板显示 Magpie offline，banner + Retry 可见，composer 仍可输入；发送后出现错误消息并回 idle。结果：[out/ai-offline-results.json](out/ai-offline-results.json)。
+
+## 6. 应用内自测 — OpenAI Agents SDK fake client + 附件/红框
+
+```bash
+cd app
+npm run selftest                                  # 366 / 366
+npm run selftest -- --size=1040x615               # 371 / 371
+# 打包版（先 npm run package）
+./dist/PhotoStudio.app/Contents/MacOS/PhotoStudio --selftest   # 366 / 366
+```
+
+结果 JSON 保存在本机 `app/shots/`（被 `.gitignore` 忽略，不随仓库提交）。AI 自测使用 fake Agents SDK client，不依赖真实 Magpie：覆盖 Agent tab/sidebar 布局、models/status、offline+Retry、context chip、suggestions、15 个工具的真实像素检查、streamed text + step progress、tool-call → renderer 执行 → tool-result IPC、tool summaries/details、Undo checkpoint、旧截图剥离、step budget、max-turns note、错误+Retry、Stop、approval Allow/Deny、compaction、History、corrupt storage、full screen、快捷键；以及附件/红框测试（file input 上传、文本附件、待发送 chip 移除、不支持类型、附件目录、input_image payload、find_red_boxes、replace_red_boxes_with_image、replace_region_with_image、Undo、附件缺失错误）。
+
+## 7. 其它
+
+- 打包版真实 AI：packaged app 连接 Magpie 完成一次真实 `apply_adjustment` → `AI: 黑白`。
+- Windows x64 交叉构建：未在 Windows 实机运行；豆包接入手册 [../DOUBAO_MCP_GUIDE.md](../DOUBAO_MCP_GUIDE.md)；协议说明 [../MCP.md](../MCP.md)。
+- 完整结果与截图见 [out/](out/)，AI 截图在 [../review/](../review/)。
+- 界面全中文化的逐条映射（940 条）在 [../review/i18n_map.md](../review/i18n_map.md)。
+- 截图 fixture 为全新合成样例，不是任何真实订单/用户截图；替换图也是合成图（见 [fixtures/README.md](fixtures/README.md)）。

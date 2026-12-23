@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>PhotoStudio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Self-drawn icon sprite (no external assets, no third-party logos) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="psLogoGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#31a8ff"/>
+        <stop offset="1" stop-color="#0b5fd6"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="url(#psLogoGrad)"/><circle cx="12" cy="12" r="5.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.1" fill="#fff"/><path d="M8.4 8.7a5.2 5.2 0 0 1 2.9-1.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9 6m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/></symbol>
+    <symbol id="i-marquee-rect" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="1" stroke-dasharray="3 2.4"/></symbol>
+    <symbol id="i-marquee-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7" stroke-dasharray="3 2.4"/></symbol>
+    <symbol id="i-lasso" viewBox="0 0 24 24"><path d="M19 9.6c0 3.2-3.1 5.8-7 5.8s-7-2.1-7-5.1S8.1 5 12 5s7 1.9 7 4.6Z"/><path d="M8.7 15c-.7 1.5-.4 3 .7 3.9"/><circle cx="9.3" cy="19.7" r="1.3"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14a2 2 0 0 0 2 2h12"/><path d="M3 7h12a2 2 0 0 1 2 2v12"/></symbol>
+    <symbol id="i-eyedropper" viewBox="0 0 24 24"><path d="m17.6 2.9 3.5 3.5-2.8 2.8-3.5-3.5z"/><path d="m14.8 5.7-9.9 9.9L3.5 20.5l4.9-1.4 9.9-9.9"/><path d="m11.6 8.9 3.5 3.5"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M19.6 3.5c-2 1.1-7.6 5.5-10.9 9.4l2.4 2.4c3.9-3.3 8.3-8.9 9.5-10.9.5-.8-.2-1.5-1-.9Z"/><path d="M8.7 12.9c-2 .3-3.1 1.8-3.4 3.6-.2 1.3-1 2.1-2.3 2.5 2.6 1.3 5.8.8 7.3-1.3.8-1.1.9-2.4.5-3.5"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M13.7 4.3a1.6 1.6 0 0 1 2.2 0l3.8 3.8a1.6 1.6 0 0 1 0 2.2l-8.4 8.4H7.2l-3.9-3.9a1.6 1.6 0 0 1 0-2.2l10.4-8.3Z"/><path d="m7.6 7.4 7.2 7.2"/><path d="M8.5 18.7H20"/></symbol>
+    <symbol id="i-bucket" viewBox="0 0 24 24"><path d="m4.6 11.4 6.8-6.8 6.8 6.8-5.6 5.6a2 2 0 0 1-2.8 0l-5.2-5.6Z"/><path d="m9.2 6.8 4.8 8.6"/><path d="M19.4 14.2c1.1 1.7 1.7 2.8 1.7 3.6a1.7 1.7 0 0 1-3.4 0c0-.8.6-1.9 1.7-3.6Z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6M5 5v3M19 5v3"/></symbol>
+    <symbol id="i-shape-rect" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="1.5"/></symbol>
+    <symbol id="i-shape-ellipse" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7.6 12.4V7a1.4 1.4 0 0 1 2.8 0v3.6-5.6a1.4 1.4 0 0 1 2.8 0v5.6-5a1.4 1.4 0 0 1 2.8 0v5-2.6a1.4 1.4 0 0 1 2.8 0v6c0 3.8-2.4 6.2-6 6.2-2.5 0-4-1-5.3-3.1l-2.3-3.6a1.4 1.4 0 0 1 2.4-1.4l1.5 1.9"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5M10.5 7.8v5.4M7.8 10.5h5.4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.6 6.1c.5-.2 1-.3 1.4-.3 6 0 9.5 6.2 9.5 6.2a17 17 0 0 1-2.6 3.5M6.3 7.7A16.6 16.6 0 0 0 2.5 12S6 18.2 12 18.2c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12h9.4l.8-12M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+    <symbol id="i-default" viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="10" fill="currentColor" stroke="none"/><rect x="10" y="10" width="10" height="10" fill="#323232" stroke="currentColor"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m11 3 1.7 5.3L18 10l-5.3 1.7L11 17l-1.7-5.3L4 10l5.3-1.7L11 3Z"/><path d="m19 14.5.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.5 8.6 20 17M8.5 15.4 20 7"/></symbol>
+    <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M5 7h6M15 7h4M5 12h2M11 12h8M5 17h9M18 17h1"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+    <symbol id="i-color" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.5-1.3-1.8-1.3-3 0-1 .8-1.6 2-1.6h1.8A4.5 4.5 0 0 0 21 10c0-4-4-7-9-7Z"/><circle cx="7.6" cy="11.2" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="7.6" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-props" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4.5l3 2"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></symbol>
+    <symbol id="i-brightness" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></symbol>
+    <symbol id="i-invert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-bw" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-blur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5.8" opacity=".65"/><circle cx="12" cy="12" r="9" opacity=".4" stroke-dasharray="2 2"/></symbol>
+    <symbol id="i-sharpen" viewBox="0 0 24 24"><path d="M12 3 21 19H3L12 3Z"/><path d="M12 9v6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/><path d="m4 4 5 5M20 4l-5 5M20 20l-5-5M4 20l5-5"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.2 11.2-8.8 8.8a5.3 5.3 0 0 1-7.5-7.5l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/></symbol>
+  </svg>
+
+  <div id="app">
+    <!-- Top menu bar -->
+    <header id="menubar" role="banner">
+      <div class="brand" title="PhotoStudio — 本地离线图像编辑器">
+        <svg class="icon brand-icon" aria-hidden="true"><use href="#i-logo"></use></svg>
+        <span class="brand-name">PhotoStudio</span>
+      </div>
+      <nav id="main-menu" role="menubar" aria-label="应用菜单">
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="file">文件</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="edit">编辑</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="image">图像</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="layer">图层</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="select">选择</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="filter">滤镜</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="view">视图</button>
+        <button class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="help">帮助</button>
+      </nav>
+      <div class="menubar-right">
+        <button id="btn-open" class="top-action icon-only" data-testid="open-image" data-command="open-image" aria-label="打开图片或项目 (⌘O)" title="打开图片或 .pstudio 项目 (⌘O)">
+          <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+        </button>
+        <button id="btn-save" class="top-action icon-only" data-command="save-project" aria-label="保存项目 (⌘S)" title="保存项目 (⌘S)">
+          <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+        </button>
+        <button id="btn-export-png" class="top-action export-btn" data-testid="export-png" data-command="export-png" aria-label="导出 PNG" title="将可见图层导出为 PNG (⇧⌘E)">
+          <svg class="icon" aria-hidden="true"><use href="#i-export"></use></svg>
+          <span>导出 PNG</span>
+        </button>
+        <span class="offline-badge" title="应用自身不会发起网络请求 — 只有 AI 助手会在你发送消息时，把提示词和画布截图发往本机 Magpie 网关">
+          <span class="offline-dot"></span><span>离线</span>
+        </span>
+      </div>
+      <div id="menu-dropdown" class="menu-dropdown" role="menu" hidden></div>
+    </header>
+
+    <!-- Tool options bar -->
+    <div id="optionsbar" role="toolbar" aria-label="工具选项">
+      <div class="mode-pills" role="group" aria-label="工作区模式">
+        <button id="mode-ai" class="mode-pill active" data-mode="ai" aria-pressed="true" title="AI 辅助工作区 — 只使用本地规则工具，不联网。模型驱动的编辑在 AI 助手里：只有你发送消息时，提示词和画布截图才会经本机 Magpie 网关发给所选模型。">
+          <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg><span>AI 辅助</span>
+        </button>
+        <button id="mode-pro" class="mode-pill" data-mode="pro" aria-pressed="false" title="专业编辑工作区">
+          <svg class="icon" aria-hidden="true"><use href="#i-adjust"></use></svg><span>专业编辑</span>
+        </button>
+      </div>
+      <span class="vsep" aria-hidden="true"></span>
+      <div id="tool-options" class="tool-options"></div>
+    </div>
+
+    <!-- Document tabs -->
+    <div id="doc-tabs" role="tablist" aria-label="打开的文档">
+      <div id="tabs-list"></div>
+      <button id="tab-add" class="tab-add" data-testid="new-document" data-command="new-document" aria-label="新建文档 (⌘N)" title="新建文档 (⌘N)">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+      </button>
+      <div class="tabs-spacer"></div>
+      <div class="tabs-meta" aria-hidden="true">RGB/8 · sRGB IEC61966-2.1</div>
+    </div>
+
+    <!-- Main workspace -->
+    <main id="workspace">
+      <aside id="toolbar" aria-label="工具">
+        <div id="tool-grid" class="tool-grid" role="toolbar" aria-orientation="vertical" aria-label="编辑工具"></div>
+        <div class="tb-sep"></div>
+        <div class="color-dock" aria-label="前景色和背景色">
+          <button id="fg-btn" class="dock-swatch fg" aria-label="前景色" title="前景色 — 点击编辑"></button>
+          <button id="bg-btn" class="dock-swatch bg" aria-label="背景色" title="背景色 — 点击编辑"></button>
+          <button id="swap-colors" class="mini-icon swap" aria-label="交换前景色和背景色 (X)" title="交换前景色和背景色 (X)">
+            <svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>
+          </button>
+          <button id="default-colors" class="mini-icon default" aria-label="恢复默认黑白颜色 (D)" title="默认前景色和背景色 (D)">
+            <svg class="icon" aria-hidden="true"><use href="#i-default"></use></svg>
+          </button>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-extra">
+          <button id="btn-fit" class="mini-icon" data-command="view-fit" aria-label="适合屏幕 (0)" title="适合屏幕 (0)">
+            <svg class="icon" aria-hidden="true"><use href="#i-fit"></use></svg>
+          </button>
+          <button id="btn-actual" class="mini-text" data-command="view-100" aria-label="实际像素 100% (1)" title="实际像素 100% (1)">1:1</button>
+        </div>
+      </aside>
+
+      <section id="stage-area" aria-label="画布工作区">
+        <div id="viewport">
+          <div id="canvas-stage">
+            <canvas id="doc-canvas" data-testid="doc-canvas" aria-label="文档画布"></canvas>
+            <svg id="selection-overlay" data-testid="selection-overlay" aria-hidden="true" focusable="false" preserveAspectRatio="none" hidden>
+              <path class="ants-shadow"></path>
+              <path class="ants-line"></path>
+            </svg>
+            <div id="crop-overlay" hidden aria-hidden="true">
+              <div class="crop-grid"></div>
+              <span class="crop-handle tl"></span><span class="crop-handle tr"></span>
+              <span class="crop-handle bl"></span><span class="crop-handle br"></span>
+              <span class="crop-size" id="crop-size"></span>
+            </div>
+          </div>
+          <div id="empty-state" hidden>
+            <svg class="icon empty-icon" aria-hidden="true"><use href="#i-image"></use></svg>
+            <h2>没有打开的文档</h2>
+            <p>新建文档或打开一张图片，开始本地编辑。</p>
+            <div class="empty-actions">
+              <button class="btn primary" data-command="new-document">新建文档</button>
+              <button class="btn ghost" data-command="open-image">打开图片…</button>
+            </div>
+          </div>
+          <div id="brush-cursor" hidden aria-hidden="true"></div>
+
+          <!-- Contextual task bar -->
+          <div id="quick-actions" data-testid="quick-actions" role="toolbar" aria-label="快捷操作">
+            <button class="qa-btn qa-primary" data-action="prompt-edit" aria-haspopup="dialog" aria-expanded="false" title="用本地规则描述一次编辑">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg><span>文字编辑</span>
+            </button>
+            <span class="qa-sep" aria-hidden="true"></span>
+            <button class="qa-btn" data-action="remove-bg" title="移除背景（本地演示）">
+              <svg class="icon" aria-hidden="true"><use href="#i-scissors"></use></svg><span>移除背景</span>
+            </button>
+            <span class="qa-sep" aria-hidden="true"></span>
+            <button class="qa-btn" data-action="adjust-colors" title="调整颜色 — 打开亮度/对比度">
+              <svg class="icon" aria-hidden="true"><use href="#i-adjust"></use></svg><span>调整颜色</span>
+            </button>
+            <span class="qa-sep qa-sep-optional" aria-hidden="true"></span>
+            <button class="qa-btn qa-icon qa-optional" data-command="undo" aria-label="撤销" title="撤销 (⌘Z)">
+              <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>
+            </button>
+            <button class="qa-btn qa-icon qa-optional" data-command="redo" aria-label="重做" title="重做 (⇧⌘Z)">
+              <svg class="icon" aria-hidden="true"><use href="#i-redo"></use></svg>
+            </button>
+            <button class="qa-btn qa-icon qa-optional" data-command="export-png" aria-label="导出 PNG" title="导出 PNG">
+              <svg class="icon" aria-hidden="true"><use href="#i-export"></use></svg>
+            </button>
+            <span class="qa-sep" aria-hidden="true"></span>
+            <button class="qa-btn" data-action="more" aria-haspopup="menu" aria-expanded="false" title="更多本地操作">
+              <span>更多</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron"></use></svg>
+            </button>
+          </div>
+
+          <div id="prompt-popover" class="popover prompt-popover" role="dialog" aria-label="文字编辑" hidden>
+            <div class="popover-title">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg>
+              <span>文字编辑</span>
+              <span class="local-tag">本地规则 · 离线</span>
+            </div>
+            <form id="prompt-form" class="prompt-row" autocomplete="off">
+              <input id="prompt-input" type="text" placeholder="例如：更亮、对比度、黑白、模糊 6…" aria-label="本地编辑指令" maxlength="120">
+              <button type="submit" class="btn primary small">应用</button>
+            </form>
+            <div id="prompt-chips" class="prompt-chips" aria-label="本地指令建议"></div>
+          </div>
+
+          <div id="more-popover" class="popover more-popover" role="menu" aria-label="更多操作" hidden></div>
+        </div>
+      </section>
+
+      <!-- Right panels -->
+      <aside id="right-panel" aria-label="面板">
+        <div id="right-tabs" role="tablist" aria-label="侧边栏视图">
+          <button type="button" id="btn-ai-open" class="right-tab" data-right-tab="agent" data-testid="ai-open" role="tab" aria-selected="false" aria-controls="ai-panel" title="AI 助手 — 描述修改；模型会调用 PhotoStudio 工具 (⇧⌘A)">
+            <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg><span>AI 助手</span>
+          </button>
+          <button type="button" id="rtab-panels" class="right-tab active" data-right-tab="panels" role="tab" aria-selected="true" aria-controls="panel-stack" title="颜色、属性、调整、图层、历史记录">
+            <svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg><span>面板</span>
+          </button>
+          <span class="right-tabs-spacer"></span>
+        </div>
+        <div id="compact-rail" aria-label="面板列表">
+          <div class="rail-head">面板</div>
+          <button class="rail-item rail-agent" data-panel="agent" data-testid="ai-open-rail" aria-label="打开 AI 助手" title="AI 助手">
+            <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg><span>AI 助手</span>
+          </button>
+          <button class="rail-item" data-panel="color" aria-label="打开颜色面板"><svg class="icon" aria-hidden="true"><use href="#i-color"></use></svg><span>颜色</span></button>
+          <button class="rail-item" data-panel="properties" aria-label="打开属性面板"><svg class="icon" aria-hidden="true"><use href="#i-props"></use></svg><span>属性</span></button>
+          <button class="rail-item" data-panel="adjustments" aria-label="打开调整面板"><svg class="icon" aria-hidden="true"><use href="#i-adjust"></use></svg><span>调整</span></button>
+          <button class="rail-item" data-panel="layers" aria-label="打开图层面板"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg><span>图层</span></button>
+          <button class="rail-item" data-panel="history" aria-label="打开历史记录面板"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><span>历史记录</span></button>
+          <div class="rail-spacer"></div>
+          <div class="rail-foot" title="所有编辑都在本机完成">
+            <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>本地</span>
+          </div>
+        </div>
+
+        <div id="panel-stack">
+          <section class="panel-section" data-panel="color" aria-label="颜色面板">
+            <header class="panel-header">
+              <button class="panel-toggle" aria-expanded="true" title="折叠或展开颜色"><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-color"></use></svg><span>颜色</span></button>
+              <span class="panel-hint" id="color-target-hint">→ FG</span>
+            </header>
+            <div class="panel-body color-body">
+              <div class="color-pair">
+                <div class="cp-item">
+                  <button id="panel-fg" class="cp-swatch" aria-label="编辑前景色" title="前景色 — 点击编辑"></button>
+                  <span>前景色</span>
+                </div>
+                <button id="panel-swap" class="mini-icon" aria-label="交换前景色和背景色" title="交换颜色"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg></button>
+                <div class="cp-item">
+                  <button id="panel-bg" class="cp-swatch" aria-label="编辑背景色" title="背景色 — 点击编辑"></button>
+                  <span>背景色</span>
+                </div>
+              </div>
+              <div id="palette" class="palette" role="group" aria-label="调色板"></div>
+            </div>
+          </section>
+
+          <section class="panel-section" data-panel="properties" aria-label="属性面板">
+            <header class="panel-header">
+              <button class="panel-toggle" aria-expanded="true" title="折叠或展开属性"><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-props"></use></svg><span>属性</span></button>
+              <span class="panel-hint" id="props-badge">图层</span>
+            </header>
+            <div class="panel-body properties-body" id="properties-body"></div>
+          </section>
+
+          <section class="panel-section" data-panel="adjustments" aria-label="调整面板">
+            <header class="panel-header">
+              <button class="panel-toggle" aria-expanded="true" title="折叠或展开调整"><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-adjust"></use></svg><span>调整</span></button>
+              <span class="panel-hint">无损预览</span>
+            </header>
+            <div class="panel-body adjustments-body">
+              <div id="adjust-grid" class="adjust-grid" role="group" aria-label="图像调整"></div>
+            </div>
+          </section>
+
+          <section class="panel-section layers-section" data-panel="layers" aria-label="图层面板">
+            <header class="panel-header">
+              <button class="panel-toggle" aria-expanded="true" title="折叠或展开图层"><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg><span>图层</span></button>
+              <span class="panel-hint" id="layers-count">2 个图层</span>
+            </header>
+            <div class="panel-body layers-body">
+              <div class="layer-controls">
+                <select id="layer-blend" data-testid="layer-blend" class="select compact" aria-label="图层混合模式" title="混合模式"></select>
+                <div class="opacity-control">
+                  <label for="layer-opacity">不透明度</label>
+                  <input id="layer-opacity" data-testid="layer-opacity" type="range" min="0" max="100" step="1" value="100" aria-label="图层不透明度">
+                  <span id="layer-opacity-val" class="num-readout">100%</span>
+                </div>
+              </div>
+              <div id="layer-list" data-testid="layer-list" class="layer-list" role="listbox" aria-label="图层"></div>
+              <div class="layer-actions">
+                <button id="layer-up" class="icon-btn" data-command="layer-up" aria-label="上移图层" title="将图层上移一层 (⌘])"><svg class="icon" aria-hidden="true"><use href="#i-up"></use></svg></button>
+                <button id="layer-down" class="icon-btn" data-command="layer-down" aria-label="下移图层" title="将图层下移一层 (⌘[)"><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></button>
+                <span class="flex-spacer"></span>
+                <button id="layer-add" class="icon-btn" data-testid="layer-add" data-command="new-layer" aria-label="新建图层" title="新建图层 (⇧⌘N)"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+                <button id="layer-duplicate" class="icon-btn" data-testid="layer-duplicate" data-command="duplicate-layer" aria-label="复制图层" title="复制图层 (⌘J)"><svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg></button>
+                <button id="layer-delete" class="icon-btn danger-hover" data-testid="layer-delete" data-command="delete-layer" aria-label="删除图层" title="删除图层"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section history-section" data-panel="history" aria-label="历史记录面板">
+            <header class="panel-header">
+              <button class="panel-toggle" aria-expanded="true" title="折叠或展开历史记录"><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><span>历史记录</span></button>
+              <span class="panel-hint" id="history-count">1 个状态</span>
+            </header>
+            <div class="panel-body history-body">
+              <div id="history-list" class="history-list" role="listbox" aria-label="历史状态"></div>
+            </div>
+          </section>
+        </div>
+      <!-- Agent — a pen.dev-inspired right-sidebar conversation view -->
+      <aside id="ai-panel" data-testid="ai-panel" aria-label="AI 助手" hidden>
+        <header class="ai-head">
+          <button type="button" id="ai-chat-title" class="ai-chat-title" data-testid="ai-chat-title" aria-haspopup="listbox" aria-expanded="false" title="对话历史">
+            <span id="ai-chat-title-text">新对话</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </button>
+          <span id="ai-status" data-testid="ai-status" class="ai-status checking" role="status" aria-live="polite" aria-label="正在检查 Magpie 连接" title="正在检查 Magpie 连接"></span>
+          <span class="ai-head-spacer"></span>
+          <button type="button" id="ai-new-chat" class="ai-icon-btn" data-testid="ai-new-chat" aria-label="新对话" title="新对话">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          </button>
+          <button type="button" id="ai-history" class="ai-icon-btn" data-testid="ai-history" aria-haspopup="listbox" aria-expanded="false" aria-label="对话历史" title="对话历史">
+            <svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg>
+            <span id="ai-history-count" class="ai-count" hidden></span>
+          </button>
+          <button type="button" id="ai-expand" class="ai-icon-btn" data-testid="ai-expand" aria-label="全屏对话" aria-pressed="false" title="全屏对话">
+            <svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg>
+          </button>
+          <button type="button" id="ai-close" class="ai-icon-btn" data-testid="ai-close" aria-label="返回面板" title="返回面板">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+          </button>
+        </header>
+
+        <div id="ai-history-menu" class="ai-history-menu" role="listbox" aria-label="历史对话" hidden></div>
+
+        <div id="ai-offline" class="ai-offline" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <span id="ai-offline-msg" class="ai-offline-msg"></span>
+          <button type="button" id="ai-retry" class="ai-retry-btn" data-testid="ai-retry">重试</button>
+        </div>
+
+        <div id="ai-chat-log" data-testid="ai-chat-log" class="ai-chat-log" role="log" aria-live="polite" aria-label="对话消息"></div>
+
+        <footer class="ai-composer">
+          <div id="ai-context" data-testid="ai-context" class="ai-context" title="随每条消息发送的上下文">没有文档</div>
+          <div id="ai-attachments" class="ai-attachments" data-testid="ai-attachments" aria-label="待发送的附件" hidden></div>
+          <textarea id="ai-input" data-testid="ai-input" rows="2" maxlength="4000" placeholder="描述修改，或添加图片/文件…" aria-label="描述修改"></textarea>
+          <div class="ai-composer-row">
+            <input type="file" id="ai-file-input" data-testid="ai-file-input" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp,.txt,.md,.markdown,.json,.csv,.tsv,.log,.xml,.html,.htm,.css,.js,.ts,.yaml,.yml">
+            <button type="button" id="ai-upload" class="ai-icon-btn ai-upload-btn" data-testid="ai-upload" aria-label="上传图片或文件" title="上传图片或文件（也可拖入或粘贴）">
+              <svg class="icon" aria-hidden="true"><use href="#i-paperclip"></use></svg>
+            </button>
+            <label class="ai-attach" title="随每条消息发送当前画布的 JPEG 截图（经本机 Magpie 发给所选模型）">
+              <input type="checkbox" id="ai-attach-screenshot" data-testid="ai-attach-screenshot" checked>
+              <span class="ai-switch" aria-hidden="true"></span>
+              <span>截图</span>
+            </label>
+            <button type="button" id="ai-settings" class="ai-icon-btn ai-settings-btn" data-testid="ai-settings" aria-haspopup="dialog" aria-expanded="false" aria-label="运行设置" title="运行设置">
+              <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
+            </button>
+            <span class="ai-spacer"></span>
+            <select id="ai-model" data-testid="ai-model-select" class="ai-model-select" aria-label="AI 模型"></select>
+            <button type="button" id="ai-send" class="ai-send-btn" data-testid="ai-send" aria-label="发送" title="发送 (Enter)">
+              <svg class="icon" aria-hidden="true"><use href="#i-up"></use></svg>
+            </button>
+            <button type="button" id="ai-stop" class="ai-stop-btn" data-testid="ai-stop" aria-label="停止生成" title="停止 — 已做的修改会保留" hidden>
+              <span class="ai-stop-square" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div id="ai-status-line" class="ai-status-line" role="status" aria-live="polite">Magpie 127.0.0.1:3425 · 本地网关</div>
+        </footer>
+
+        <div id="ai-settings-menu" class="ai-settings-menu" role="dialog" aria-label="运行设置" hidden>
+          <div class="ai-settings-head">
+            <span>运行设置</span>
+            <button type="button" id="ai-refresh-models" class="ai-mini-btn" data-testid="ai-refresh-models" title="从 Magpie 刷新模型">刷新模型</button>
+          </div>
+          <div id="ai-model-meta" class="ai-model-meta">—</div>
+          <label class="ai-setting-row"><span>步数预算</span>
+            <select id="ai-max-steps" data-testid="ai-max-steps" class="ai-mini-select">
+              <option value="4">4 步</option><option value="8" selected>8 步</option><option value="16">16 步</option><option value="24">24 步</option>
+            </select>
+          </label>
+          <div class="ai-setting-row"><span>上下文</span><span id="ai-context-usage" class="ai-usage" data-testid="ai-context-usage">—</span></div>
+          <label class="ai-setting-check"><input type="checkbox" id="ai-auto-compact" data-testid="ai-auto-compact" checked><span>自动压缩长对话</span></label>
+          <button type="button" id="ai-compact-now" class="ai-mini-btn wide" data-testid="ai-compact-now">立即压缩上下文</button>
+          <p class="ai-settings-note">较早的对话会经 Magpie 总结；画布截图只附在最新一条消息中。</p>
+        </div>
+        <div id="ai-drop-overlay" class="ai-drop-overlay" aria-hidden="true"><div class="ai-drop-card"><svg class="icon" aria-hidden="true"><use href="#i-paperclip"></use></svg><span>松开即可添加图片或文件</span></div></div>
+      </aside>
+      </aside>
+
+    </main>
+
+    <!-- Status bar -->
+    <footer id="statusbar" role="status" aria-label="文档状态">
+      <span id="zoom-status" data-testid="zoom-status" class="status-zoom" title="缩放级别">65%</span>
+      <span class="status-sep" aria-hidden="true"></span>
+      <span id="status-size" title="文档尺寸">1600 × 1000 px</span>
+      <span class="status-sep" aria-hidden="true"></span>
+      <span id="status-res" title="分辨率">300 ppi</span>
+      <span class="status-sep" aria-hidden="true"></span>
+      <span id="status-mode" title="颜色模式">RGB/8</span>
+      <span class="status-spacer"></span>
+      <span id="status-hint" class="status-hint">就绪</span>
+    </footer>
+  </div>
+
+  <input type="color" id="native-color" hidden aria-hidden="true" tabindex="-1">
+
+  <!-- New document dialog -->
+  <div class="modal-backdrop" id="dialog-new" data-testid="dialog-new" hidden>
+    <div class="modal new-dialog" role="dialog" aria-modal="true" aria-labelledby="new-title">
+      <div class="modal-head">
+        <h2 id="new-title">新建文档</h2>
+        <button type="button" class="icon-btn modal-x" data-close aria-label="关闭新建文档对话框"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <form id="new-form" novalidate>
+        <div class="modal-body new-grid">
+          <div class="new-fields">
+            <label class="field"><span>名称</span><input id="new-name" type="text" value="Untitled-1" autocomplete="off" maxlength="80"></label>
+            <div class="field-row">
+              <label class="field"><span>宽度</span><div class="input-unit"><input id="new-width" type="number" min="1" max="8000" value="1600"><span>px</span></div></label>
+              <label class="field"><span>高度</span><div class="input-unit"><input id="new-height" type="number" min="1" max="8000" value="1000"><span>px</span></div></label>
+            </div>
+            <div class="field">
+              <span>背景色</span>
+              <div class="segmented" role="radiogroup" aria-label="背景内容">
+                <label class="seg-radio"><input type="radio" name="new-bg" value="white" checked><span>白色</span></label>
+                <label class="seg-radio"><input type="radio" name="new-bg" value="transparent"><span>透明</span></label>
+              </div>
+            </div>
+            <p class="field-note">新文档默认包含一个图层、RGB/8 色彩，并自动适合窗口。</p>
+          </div>
+          <div class="new-presets">
+            <span class="side-title">预设</span>
+            <div id="new-presets" class="preset-list"></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn ghost" data-close>取消</button>
+          <button type="submit" class="btn primary" id="new-create">创建</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Text layer dialog -->
+  <div class="modal-backdrop" id="dialog-text" data-testid="dialog-text" hidden>
+    <div class="modal text-dialog" role="dialog" aria-modal="true" aria-labelledby="text-title">
+      <div class="modal-head">
+        <h2 id="text-title">添加文字</h2>
+        <button type="button" class="icon-btn modal-x" data-close aria-label="关闭文字对话框"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <form id="text-form" novalidate>
+        <div class="modal-body">
+          <label class="field"><span>文字</span><textarea id="text-content" rows="3" placeholder="输入文字…" maxlength="400"></textarea></label>
+          <div class="field-row three">
+            <label class="field grow"><span>字体</span><select id="text-font" class="select"></select></label>
+            <label class="field size-field"><span>字号</span><div class="input-unit"><input id="text-size" type="number" min="4" max="500" value="64"><span>px</span></div></label>
+            <div class="field style-field">
+              <span>样式</span>
+              <div class="toggle-group">
+                <button type="button" id="text-bold" class="toggle-btn" aria-label="粗体" aria-pressed="false" title="粗体"><b>B</b></button>
+                <button type="button" id="text-italic" class="toggle-btn" aria-label="斜体" aria-pressed="false" title="斜体"><i>I</i></button>
+              </div>
+            </div>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>颜色</span><input id="text-color" type="color" value="#ffffff" class="color-input wide"></label>
+            <label class="field grow"><span>对齐</span>
+              <select id="text-align" class="select">
+                <option value="left">左对齐</option>
+                <option value="center">居中</option>
+                <option value="right">右对齐</option>
+              </select>
+            </label>
+          </div>
+          <p class="field-note">文字会渲染在独立、可编辑的图层上。之后可双击图层缩略图（或在“属性”里点“编辑文字”）继续修改。</p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn ghost" data-close>取消</button>
+          <button type="submit" class="btn primary" id="text-apply">添加文字图层</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Adjustment dialog -->
+  <div class="modal-backdrop" id="dialog-adjust" data-testid="dialog-adjust" hidden>
+    <div class="modal adjust-dialog" role="dialog" aria-modal="true" aria-labelledby="adjust-title">
+      <div class="modal-head">
+        <h2 id="adjust-title">亮度/对比度</h2>
+        <button type="button" class="icon-btn modal-x" data-close aria-label="关闭调整对话框"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="adjust-scope">
+          <span class="field-label">应用于</span>
+          <div class="segmented" role="radiogroup" aria-label="调整范围">
+            <label class="seg-radio"><input type="radio" name="adjust-scope" value="layer" checked><span>当前图层</span></label>
+            <label class="seg-radio"><input type="radio" name="adjust-scope" value="all"><span>所有图层</span></label>
+          </div>
+        </div>
+        <div id="adjust-fields" class="adjust-fields"></div>
+        <p class="field-note" id="adjust-note">画布上会实时预览。取消即可恢复原始像素。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close>取消</button>
+        <button type="button" class="btn primary" id="adjust-apply">应用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info dialog (shortcuts / about) -->
+  <div class="modal-backdrop" id="dialog-info" hidden>
+    <div class="modal info-dialog" role="dialog" aria-modal="true" aria-labelledby="info-title">
+      <div class="modal-head">
+        <h2 id="info-title">PhotoStudio</h2>
+        <button type="button" class="icon-btn modal-x" data-close aria-label="关闭信息对话框"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body" id="info-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn primary" data-close>完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI approval dialog (human-in-the-loop for destructive tools) -->
+  <div class="modal-backdrop" id="dialog-ai-approval" data-testid="ai-approval" hidden>
+    <div class="modal ai-approval-modal" role="alertdialog" aria-modal="true" aria-labelledby="ai-approval-title" aria-describedby="ai-approval-desc">
+      <div class="modal-head">
+        <h2 id="ai-approval-title">允许这次修改吗？</h2>
+        <button type="button" class="icon-btn modal-x" id="ai-approval-x" aria-label="拒绝并关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <p id="ai-approval-desc" class="ai-approval-desc"></p>
+        <div class="ai-approval-tool"><span class="ai-approval-tool-label">工具</span><code id="ai-approval-tool"></code></div>
+        <pre id="ai-approval-args" class="ai-approval-args"></pre>
+        <p class="ai-approval-note">之后可通过“历史记录”或消息上的“撤销本轮”撤销此修改。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="ai-approval-deny" class="btn" data-testid="ai-approval-deny">拒绝</button>
+        <button type="button" id="ai-approval-allow" class="btn primary" data-testid="ai-approval-allow">允许</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/selftest.js"></script>
+</body>
+</html>

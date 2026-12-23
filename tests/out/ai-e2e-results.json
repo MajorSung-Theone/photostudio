@@ -1,0 +1,151 @@
+{
+  "at": "2026-12-23T04:57:36.623Z",
+  "passed": 28,
+  "failed": 0,
+  "total": 28,
+  "checks": [
+    {
+      "name": "Agent tab opens the right-sidebar Agent view",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Magpie connected via main-process IPC",
+      "ok": true,
+      "detail": "{\"status\":\"connected\",\"label\":\"Magpie 已连接\"}"
+    },
+    {
+      "name": "model list populated from Magpie and defaults to auto/glm-5.2",
+      "ok": true,
+      "detail": "{\"count\":88,\"model\":\"auto/glm-5.2\",\"first\":[\"auto/glm-5.2\",\"auto/glm-5.3-flash\",\"litellm-local/glm-5.3-flash\"]}"
+    },
+    {
+      "name": "Agent view is in-flow inside the 292px right sidebar",
+      "ok": true,
+      "detail": "{\"panelW\":291,\"rightW\":292}"
+    },
+    {
+      "name": "AI context includes current document, layer, screenshot",
+      "ok": true,
+      "detail": "星云演示 · 1600×1000 · 辉光 · 截图"
+    },
+    {
+      "name": "send enters running state and shows Stop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "assistant text streams in before the turn completes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AI made real document changes through Agents SDK tool calls",
+      "ok": true,
+      "detail": "[{\"name\":\"背景\",\"type\":\"image\"},{\"name\":\"辉光\",\"type\":\"effect\"},{\"name\":\"AURORA\",\"type\":\"text\",\"text\":{\"text\":\"AURORA\",\"x\":497,\"y\":60,\"align\":\"center\",\"fontSize\":140}}]"
+    },
+    {
+      "name": "title is centred at document midpoint x=800",
+      "ok": true,
+      "detail": "{\"center\":800.3099975585938,\"bounds\":{\"x\":497,\"y\":60,\"w\":606.6199951171875,\"h\":170.79999999999998}}"
+    },
+    {
+      "name": "tool activity rendered in chat",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "assistant final reply is present",
+      "ok": true,
+      "detail": "Done:\n\n- **Brightness +25** applied to both layers (背景 and 辉光), contrast left at 0.\n- **Text layer \"AURORA\"** added: 140 px bold Helvetica Neue, white, centered horizontally at x=800, top at y=60 near"
+    },
+    {
+      "name": "context chip follows the new active text layer",
+      "ok": true,
+      "detail": "星云演示 · 1600×1000 · AURORA · 截图"
+    },
+    {
+      "name": "status line returns to idle after response",
+      "ok": true,
+      "detail": "Magpie 127.0.0.1:3425 · 本地网关"
+    },
+    {
+      "name": "history has both AI steps",
+      "ok": true,
+      "detail": "[\"打开演示\",\"AI: 亮度/对比度\",\"AI: 添加文字\"]"
+    },
+    {
+      "name": "assistant message offers an Undo this turn checkpoint",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Run settings shows step budget, context usage and model meta",
+      "ok": true,
+      "detail": "{\"hidden\":false,\"steps\":\"8\",\"usage\":\"13.2k / 600k · 2%\",\"meta\":\"提供方 litellm-local · 1M 上下文 · 视觉 · 工具\"}"
+    },
+    {
+      "name": "step budget is adjustable and persisted",
+      "ok": true,
+      "detail": "{\"steps\":4,\"stored\":\"4\"}"
+    },
+    {
+      "name": "Full screen chat expands over the workspace",
+      "ok": true,
+      "detail": "{\"expanded\":true,\"w\":1436,\"iw\":1436}"
+    },
+    {
+      "name": "New chat shows empty state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "History lists the past conversation",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "History restores the conversation",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "Undo this turn reverts the whole AI edit",
+      "ok": true,
+      "detail": "{\"histIndex\":0,\"layers\":[\"背景\",\"辉光\"],\"undo\":false}"
+    },
+    {
+      "name": "destructive tool pauses for approval with a clear description",
+      "ok": true,
+      "detail": "{\"desc\":\"AI 助手想执行：删除图层“辉光”。这会修改画布。\",\"args\":\"{\\n  \\\"layer_id\\\": \\\"layer_3\\\"\\n}\",\"name\":\"delete_layer\"}"
+    },
+    {
+      "name": "approval resumes and deletes the layer",
+      "ok": true,
+      "detail": "{\"layers\":[\"背景\",\"AURORA\"],\"hist\":[\"打开演示\",\"AI: 亮度/对比度\",\"AI: 添加文字\",\"AI: 删除图层\"],\"dialogHidden\":true}"
+    },
+    {
+      "name": "AI panel fits the 1040×615 compact window as a drawer",
+      "ok": true,
+      "detail": "{\"compact\":true,\"compactPanel\":\"agent\",\"w\":1040,\"h\":615,\"panelLeft\":596,\"panelRight\":936,\"panelW\":340,\"sw\":1040,\"sh\":615}"
+    },
+    {
+      "name": "renderer made no HTTP(S) requests (AI traffic goes through main)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors during AI flow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors during AI flow",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": []
+}

@@ -1,0 +1,13 @@
+PhotoStudio
+Copyright (c) 2026 PhotoStudio contributors
+
+PhotoStudio is an independent open-source project. It is not affiliated with,
+endorsed by, or sponsored by Adobe Inc. "Photoshop" is a trademark of Adobe Inc.
+and is used only to describe the style of user interface this project references.
+No Adobe code, icons, screenshots, fonts or other assets are included.
+
+The demo nebula image bundled with the app is a 1600x1000 centre crop of an
+Unsplash photo (photo ID photo-1462331940025-496dfbfc7564), used under the
+Unsplash License. Source: https://unsplash.com/photos/photo-1462331940025-496dfbfc7564
+
+Third-party software notices are in THIRD_PARTY_NOTICES.md.
