@@ -76,7 +76,7 @@ For Doubao setup see [DOUBAO_MCP_GUIDE.md](DOUBAO_MCP_GUIDE.md) (Chinese). Proto
 
 ### Download
 
-Prebuilt binaries live on the GitHub **Releases** page (this repo does not commit the 150–190 MB binaries):
+Prebuilt binaries live on [GitHub Releases · v1.0.0](https://github.com/MajorSung-Theone/photostudio/releases/tag/v1.0.0) (this repo does not commit the 150–190 MB binaries):
 
 - macOS 13+ (Intel x64): `PhotoStudio-1.0.0-mac-x64.dmg` or `...zip`
 - Windows 10/11 x64: `PhotoStudio-1.0.0-win-x64.zip`

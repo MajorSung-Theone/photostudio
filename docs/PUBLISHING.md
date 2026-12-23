@@ -5,20 +5,22 @@ cut a release without leaking local paths or private screenshots.
 
 ## Repository status
 
-- The repository is initialized with a first commit on `main` (local only — add
-  your own GitHub remote before pushing).
+- Published: <https://github.com/MajorSung-Theone/photostudio> (branch `main`, tag `v1.0.0`, GitHub Release `v1.0.0`).
+- Pushing changes to `.github/workflows/ci.yml` requires a token with the `workflow`
+  scope. The active `gh` account can push normal files; for workflow edits use
+  `gh auth refresh -s workflow` or a collaborator with workflow scope.
 - `dist/`, `app/dist/`, `PhotoStudio.app/`, `node_modules/`, `app/shots/` and
   logs are intentionally ignored. Release binaries belong on the GitHub Releases
   page, not in git.
 - `review/` screenshots and `tests/out/` results are tracked as documentation
   and verification evidence. They are small and contain no private data.
 
-## First push
+## First push (already done for v1.0.0)
 
 ```bash
-# create an empty repository on GitHub first, then:
+# kept for reference if you fork/re-publish
 git remote add origin git@github.com:<your-org>/photostudio.git
-git push -u origin main
+git push -u origin main --tags
 ```
 
 Suggested repository description:

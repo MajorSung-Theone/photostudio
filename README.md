@@ -77,7 +77,7 @@ cd app && npm run mcp
 
 ### 下载安装包
 
-预编译包在 GitHub **Releases** 页面（本仓库不提交 150–190 MB 的二进制文件）：
+预编译包在 [GitHub Releases · v1.0.0](https://github.com/MajorSung-Theone/photostudio/releases/tag/v1.0.0)（本仓库不提交 150–190 MB 的二进制文件）：
 
 - macOS 13+（Intel x64）：`PhotoStudio-1.0.0-mac-x64.dmg` 或 `...zip`
 - Windows 10/11 x64：`PhotoStudio-1.0.0-win-x64.zip`
